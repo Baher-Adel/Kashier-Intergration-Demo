@@ -1,63 +1,86 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
 
 export default function Home() {
+  const [sessionUrl, setSessionUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handlePayNow = async () => {
+    setLoading(true);
+    setError(null);
+    setSessionUrl(null);
+
+    try {
+      console.log("Sending init-payment request...");
+      const res = await fetch("/api/init-payment");
+      const data = await res.json();
+      console.log("Received response:", data);
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to initialize payment");
+      }
+
+      if (data.sessionUrl) {
+        setSessionUrl(data.sessionUrl);
+      } else {
+        throw new Error("No session URL received");
+      }
+    } catch (err: any) {
+      console.error("Payment initialization error:", err);
+      setError(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-8 font-[family-name:var(--font-geist-sans)]">
+      <main className="flex flex-col gap-8 items-center w-full max-w-4xl">
+        <h1 className="text-3xl font-bold text-gray-800">Kashier Payment Test</h1>
+        
+        <div className="bg-white p-6 rounded-xl shadow-md flex flex-col items-center gap-4 w-full">
+          {!sessionUrl ? (
+             <div className="text-center py-10">
+               <p className="text-gray-600 mb-6">Click the button below to start a test payment session.</p>
+               <button
+                 onClick={handlePayNow}
+                 disabled={loading}
+                 className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+               >
+                 {loading ? "Initializing..." : "Pay Now"}
+               </button>
+               {error && (
+                 <div className="mt-4 p-4 text-red-600 bg-red-50 rounded-md">
+                   Error: {error}
+                 </div>
+               )}
+             </div>
+          ) : (
+            <div className="w-full h-full flex flex-col gap-4">
+               <div className="flex justify-between items-center">
+                 <h2 className="text-xl font-semibold">Payment Session</h2>
+                 <button 
+                   onClick={() => setSessionUrl(null)}
+                   className="text-sm text-gray-500 hover:text-gray-700 underline"
+                 >
+                   Cancel / Reset
+                 </button>
+               </div>
+               <div className="w-full aspect-[4/3] md:aspect-auto md:h-[600px] border border-gray-200 rounded-lg overflow-hidden bg-gray-100 relative">
+                  <iframe 
+                    src={sessionUrl} 
+                    className="w-full h-full absolute inset-0"
+                    title="Kashier Payment"
+                    allow="payment"
+                  />
+               </div>
+               <div className="text-xs text-center text-gray-400">
+                 Note: If the iframe is blocked or behaves unexpectedly, check console logs.
+               </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
